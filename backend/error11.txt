@@ -1,0 +1,4 @@
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+No MONGO_URI provided, spinning up an embedded MongoDB Server with persistent storage...
+Server running on port 8080
+MongoDB Connected: 127.0.0.1 / url: mongodb://127.0.0.1:27018/

@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables - NEVER commit these
+.env
+**/.env
+.env.local
+.env.production
+
+# Build output
+frontend/build/
+frontend/.cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+
+# Test scripts
+backend/test_*.js
+
+# Local MongoDB data
+local-mongo-db/
+
+# Coverage
+coverage/
