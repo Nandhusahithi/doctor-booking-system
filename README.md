@@ -115,8 +115,15 @@ JWT_SECRET=your_secret_key
 ## 📸 Screenshots
 
 > *(Add screenshots of your app here)*
+<img width="932" height="493" alt="Screenshot 2026-06-14 121340" src="https://github.com/user-attachments/assets/e3f2a5cc-d605-4e8a-b0d1-f7fca1039435" />
 
----
+---<img width="884" height="456" alt="Screenshot 2026-06-14 121414" src="https://github.com/user-attachments/assets/91ded3cb-cea7-4651-b89c-88467748b470" />
+<img width="922" height="481" alt="Screenshot 2026-06-14 121446" src="https://github.com/user-attachments/assets/16d0e42d-eece-47ea-9d7c-9075d43f6d0f" />
+<img width="941" height="362" alt="Screenshot 2026-06-14 121505" src="https://github.com/user-attachments/assets/30cd234d-7b3f-4434-8397-3523007ebf84" />
+<img width="925" height="413" alt="Screenshot 2026-06-14 121556" src="https://github.com/user-attachments/assets/86e44704-3f29-474c-9370-644cbabee9b9" />
+
+
+
 
 ## 📄 License
 
