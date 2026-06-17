@@ -105,6 +105,15 @@ JWT_SECRET=your_secret_key
 
 ---
 
+##   project DOcumentation
+Google Drive link:
+https://drive.google.com/drive/folders/1VlbGIyPMFIqLFSpQuFAWp-1ktTZpxTLh?usp=drive_link
+
+
+
+
+
+
 ## 📌 Notes
 
 - **Data Persistence**: Without a `MONGO_URI`, the app uses an in-memory database. Data resets on every server restart. For permanent data, connect a [MongoDB Atlas](https://www.mongodb.com/atlas) database.
