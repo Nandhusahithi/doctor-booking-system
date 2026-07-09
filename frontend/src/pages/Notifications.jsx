@@ -7,24 +7,25 @@ import { UserContext } from '../context/UserContext';
 const Notifications = () => {
   const { user, setUser } = useContext(UserContext);
   const navigate = useNavigate();
+  const token = localStorage.getItem('token');
 
   const handleMarkAllRead = async () => {
     try {
-      const token = localStorage.getItem('token');
       const res = await axios.post(
         '/api/user/get-notifications',
-        { userId: user._id },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data.success) {
-        message.success(res.data.message || 'All notifications marked as read');
-        setUser(res.data.data);
+        message.success('All notifications marked as read');
+        // Update local user state with the returned updated user (minus password)
+        setUser((prev) => ({
+          ...prev,
+          notification: [],
+          seennotification: res.data.data?.seennotification || [],
+        }));
       } else {
-        message.error(res.data.message || 'Failed to mark read');
+        message.error(res.data.message || 'Failed to mark as read');
       }
     } catch (error) {
       console.error(error);
@@ -34,21 +35,16 @@ const Notifications = () => {
 
   const handleDeleteAllRead = async () => {
     try {
-      const token = localStorage.getItem('token');
       const res = await axios.post(
         '/api/user/delete-notifications',
-        { userId: user._id },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data.success) {
-        message.success(res.data.message || 'Read notifications deleted');
-        setUser(res.data.data);
+        message.success('Read notifications deleted');
+        setUser((prev) => ({ ...prev, seennotification: [] }));
       } else {
-        message.error(res.data.message || 'Failed to delete notifications');
+        message.error(res.data.message || 'Failed to delete');
       }
     } catch (error) {
       console.error(error);
@@ -56,92 +52,80 @@ const Notifications = () => {
     }
   };
 
-  const notificationCardClick = (onClickPath) => {
-    if (onClickPath) {
-      navigate(onClickPath);
-    }
-  };
-
-  const unseenTabContent = (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-        <Button
-          type="link"
-          onClick={handleMarkAllRead}
-          disabled={!user?.notification || user.notification.length === 0}
-          style={{ fontSize: '15px', fontWeight: 500 }}
-        >
-          Mark all as read
-        </Button>
-      </div>
-      {!user?.notification || user.notification.length === 0 ? (
-        <Empty description="No unread notifications" />
-      ) : (
-        user.notification.map((notif, index) => (
-          <Card
-            key={index}
-            hoverable
-            style={{ marginBottom: '12px', borderRadius: '8px' }}
-            bodyStyle={{ padding: '16px' }}
-            onClick={() => notificationCardClick(notif.onClickPath)}
-          >
-            <div style={{ fontSize: '14px', color: '#1e293b', fontWeight: 500 }}>
-              {notif.message}
-            </div>
-          </Card>
-        ))
-      )}
-    </div>
-  );
-
-  const seenTabContent = (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-        <Button
-          type="link"
-          danger
-          onClick={handleDeleteAllRead}
-          disabled={!user?.seennotification || user.seennotification.length === 0}
-          style={{ fontSize: '15px', fontWeight: 500 }}
-        >
-          Delete all read
-        </Button>
-      </div>
-      {!user?.seennotification || user.seennotification.length === 0 ? (
-        <Empty description="No read notifications" />
-      ) : (
-        user.seennotification.map((notif, index) => (
-          <Card
-            key={index}
-            hoverable
-            style={{ marginBottom: '12px', borderRadius: '8px', backgroundColor: '#fafafa' }}
-            bodyStyle={{ padding: '16px' }}
-            onClick={() => notificationCardClick(notif.onClickPath)}
-          >
-            <div style={{ fontSize: '14px', color: '#64748b' }}>{notif.message}</div>
-          </Card>
-        ))
-      )}
-    </div>
-  );
+  const unread = user?.notification || [];
+  const read = user?.seennotification || [];
 
   const tabItems = [
     {
       key: 'unread',
-      label: `Unread (${user?.notification?.length || 0})`,
-      children: unseenTabContent,
+      label: `Unread (${unread.length})`,
+      children: (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+            <Button
+              type="link"
+              onClick={handleMarkAllRead}
+              disabled={unread.length === 0}
+            >
+              Mark all as read
+            </Button>
+          </div>
+          {unread.length === 0 ? (
+            <Empty description="No unread notifications" />
+          ) : (
+            unread.map((n, i) => (
+              <Card
+                key={i}
+                hoverable
+                style={{ marginBottom: 12, borderRadius: 8 }}
+                onClick={() => n.onClickPath && navigate(n.onClickPath)}
+              >
+                <div style={{ fontWeight: 500, color: '#1e293b' }}>{n.message}</div>
+                {n.type && <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>{n.type}</div>}
+              </Card>
+            ))
+          )}
+        </div>
+      ),
     },
     {
       key: 'read',
-      label: `Read (${user?.seennotification?.length || 0})`,
-      children: seenTabContent,
+      label: `Read (${read.length})`,
+      children: (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+            <Button
+              type="link"
+              danger
+              onClick={handleDeleteAllRead}
+              disabled={read.length === 0}
+            >
+              Delete all read
+            </Button>
+          </div>
+          {read.length === 0 ? (
+            <Empty description="No read notifications" />
+          ) : (
+            read.map((n, i) => (
+              <Card
+                key={i}
+                hoverable
+                style={{ marginBottom: 12, borderRadius: 8, background: '#fafafa' }}
+                onClick={() => n.onClickPath && navigate(n.onClickPath)}
+              >
+                <div style={{ color: '#64748b' }}>{n.message}</div>
+              </Card>
+            ))
+          )}
+        </div>
+      ),
     },
   ];
 
   return (
     <div>
       <h1 className="page-title">Notifications</h1>
-      <Card style={{ borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+      <Card style={{ borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
         <Tabs defaultActiveKey="unread" items={tabItems} />
       </Card>
     </div>

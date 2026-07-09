@@ -6,41 +6,30 @@ import { UserContext } from '../../context/UserContext';
 
 const DoctorProfile = () => {
   const { user } = useContext(UserContext);
-  const [doctor, setDoctor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [form] = Form.useForm();
+  const token = localStorage.getItem('token');
 
   const getDoctorInfo = async () => {
     try {
-      const token = localStorage.getItem('token');
       const res = await axios.post(
         '/api/doctor/getDoctorInfo',
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      if (res.data.success) {
-        setDoctor(res.data.data);
+      if (res.data.success && res.data.data) {
         const d = res.data.data;
-        // Set form fields including timings
-        let timingValues = [];
-        if (d.timings && Array.isArray(d.timings) && d.timings.length >= 2) {
+        let timingValues;
+        if (Array.isArray(d.timings) && d.timings.length >= 2) {
           timingValues = [dayjs(d.timings[0], 'HH:mm'), dayjs(d.timings[1], 'HH:mm')];
-        } else if (d.timings && typeof d.timings === 'object') {
-          timingValues = [
-            d.timings.start ? dayjs(d.timings.start, 'HH:mm') : null,
-            d.timings.end ? dayjs(d.timings.end, 'HH:mm') : null,
-          ];
         }
-        form.setFieldsValue({
-          ...d,
-          timings: timingValues.length > 0 ? timingValues : undefined,
-        });
+        form.setFieldsValue({ ...d, timings: timingValues });
       } else {
-        message.error(res.data.message || 'Failed to load doctor profile');
+        message.error('Doctor profile not found');
       }
     } catch (error) {
       console.error(error);
-      message.error('Something went wrong while fetching profile');
+      message.error('Error loading profile');
     } finally {
       setLoading(false);
     }
@@ -52,31 +41,23 @@ const DoctorProfile = () => {
 
   const handleUpdate = async (values) => {
     try {
-      const token = localStorage.getItem('token');
       const formattedTimings = [
         values.timings[0].format('HH:mm'),
         values.timings[1].format('HH:mm'),
       ];
-
       const res = await axios.post(
         '/api/doctor/updateProfile',
-        {
-          ...values,
-          userId: user._id,
-          timings: formattedTimings,
-        },
+        { ...values, timings: formattedTimings },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-
       if (res.data.success) {
-        message.success(res.data.message || 'Profile updated successfully!');
-        getDoctorInfo();
+        message.success('Profile updated successfully!');
       } else {
         message.error(res.data.message || 'Failed to update profile');
       }
     } catch (error) {
       console.error(error);
-      message.error('Something went wrong during profile update');
+      message.error('Something went wrong during update');
     }
   };
 
@@ -91,14 +72,9 @@ const DoctorProfile = () => {
   return (
     <div>
       <h1 className="page-title">Doctor Profile</h1>
-      <Card
-        bordered={false}
-        style={{ borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
-      >
+      <Card bordered={false} style={{ borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
         <Form layout="vertical" form={form} onFinish={handleUpdate}>
-          <h4 style={{ marginBottom: '16px', fontSize: '17px', fontWeight: 500, color: '#1e293b' }}>
-            Personal Details
-          </h4>
+          <h4 style={{ marginBottom: 16, fontSize: 17, fontWeight: 500, color: '#1e293b' }}>Personal Details</h4>
           <Row gutter={24}>
             <Col xs={24} md={12} lg={8}>
               <Form.Item label="First Name" name="firstName" rules={[{ required: true }]}>
@@ -111,22 +87,18 @@ const DoctorProfile = () => {
               </Form.Item>
             </Col>
             <Col xs={24} md={12} lg={8}>
-              <Form.Item label="Phone No" name="phone" rules={[{ required: true }]}>
+              <Form.Item label="Phone" name="phone" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
             </Col>
             <Col xs={24} md={12} lg={8}>
-              <Form.Item
-                label="Email"
-                name="email"
-                rules={[{ required: true }, { type: 'email' }]}
-              >
+              <Form.Item label="Email" name="email" rules={[{ required: true }, { type: 'email' }]}>
                 <Input />
               </Form.Item>
             </Col>
             <Col xs={24} md={12} lg={8}>
               <Form.Item label="Website" name="website">
-                <Input placeholder="Optional" />
+                <Input />
               </Form.Item>
             </Col>
             <Col xs={24} md={12} lg={8}>
@@ -136,11 +108,9 @@ const DoctorProfile = () => {
             </Col>
           </Row>
 
-          <hr style={{ margin: '24px 0', borderColor: '#f0f0f0' }} />
+          <hr style={{ margin: '20px 0', borderColor: '#f0f0f0' }} />
 
-          <h4 style={{ marginBottom: '16px', fontSize: '17px', fontWeight: 500, color: '#1e293b' }}>
-            Professional Details
-          </h4>
+          <h4 style={{ marginBottom: 16, fontSize: 17, fontWeight: 500, color: '#1e293b' }}>Professional Details</h4>
           <Row gutter={24}>
             <Col xs={24} md={12} lg={8}>
               <Form.Item label="Specialization" name="specialization" rules={[{ required: true }]}>
@@ -153,11 +123,7 @@ const DoctorProfile = () => {
               </Form.Item>
             </Col>
             <Col xs={24} md={12} lg={8}>
-              <Form.Item
-                label="Fees Per Consultation"
-                name="feesPerConsultation"
-                rules={[{ required: true }]}
-              >
+              <Form.Item label="Fees Per Consultation (₹)" name="feesPerConsultation" rules={[{ required: true }]}>
                 <Input type="number" />
               </Form.Item>
             </Col>
@@ -168,10 +134,8 @@ const DoctorProfile = () => {
             </Col>
           </Row>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-            <Button type="primary" htmlType="submit" size="large">
-              Save Profile
-            </Button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <Button type="primary" htmlType="submit" size="large">Save Profile</Button>
           </div>
         </Form>
       </Card>

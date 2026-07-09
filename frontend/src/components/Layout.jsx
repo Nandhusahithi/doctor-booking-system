@@ -10,9 +10,9 @@ import {
   TeamOutlined,
   SolutionOutlined,
   MenuFoldOutlined,
-  MenuUnfoldOutlined
+  MenuUnfoldOutlined,
 } from '@ant-design/icons';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { UserContext } from '../context/UserContext';
 
 const { Header, Sider, Content } = AntLayout;
@@ -30,84 +30,50 @@ const Layout = ({ children }) => {
     navigate('/login');
   };
 
-  // Define menus based on user role
-  const adminMenu = [
-    {
-      key: '/',
-      icon: <HomeOutlined />,
-      label: 'Home',
-    },
-    {
-      key: '/admin/users',
-      icon: <TeamOutlined />,
-      label: 'Users',
-    },
-    {
-      key: '/admin/doctors',
-      icon: <SolutionOutlined />,
-      label: 'Doctors',
-    },
-  ];
+  const getMenuItems = () => {
+    const common = [];
 
-  const doctorMenu = [
-    {
-      key: '/',
-      icon: <HomeOutlined />,
-      label: 'Home',
-    },
-    {
-      key: '/appointments',
-      icon: <CalendarOutlined />,
-      label: 'Appointments',
-    },
-    {
-      key: `/doctor/profile/${user?._id}`,
-      icon: <UserOutlined />,
-      label: 'Profile',
-    },
-  ];
-
-  const patientMenu = [
-    {
-      key: '/',
-      icon: <HomeOutlined />,
-      label: 'Home',
-    },
-    {
-      key: '/appointments',
-      icon: <CalendarOutlined />,
-      label: 'Appointments',
-    },
-    {
-      key: '/apply-doctor',
-      icon: <FileTextOutlined />,
-      label: 'Apply Doctor',
-    },
-  ];
-
-  let menuItems = [];
-  if (user?.isAdmin) {
-    menuItems = adminMenu;
-  } else if (user?.isDoctor) {
-    menuItems = doctorMenu;
-  } else {
-    menuItems = patientMenu;
-  }
-
-  // Common logout menu item
-  const menuItemsWithLogout = [
-    ...menuItems,
-    {
-      key: 'logout',
-      icon: <LogoutOutlined />,
-      label: 'Logout',
-      onClick: handleLogout,
+    if (user?.isAdmin) {
+      return [
+        { key: '/', icon: <HomeOutlined />, label: 'Home' },
+        { key: '/admin/users', icon: <TeamOutlined />, label: 'Users' },
+        { key: '/admin/doctors', icon: <SolutionOutlined />, label: 'Doctors' },
+        { key: 'logout', icon: <LogoutOutlined />, label: 'Logout', danger: true },
+      ];
     }
-  ];
 
-  const handleMenuClick = (item) => {
-    if (item.key === 'logout') return;
-    navigate(item.key);
+    if (user?.isDoctor) {
+      return [
+        { key: '/', icon: <HomeOutlined />, label: 'Home' },
+        { key: '/appointments', icon: <CalendarOutlined />, label: 'Appointments' },
+        { key: `/doctor/profile/${user?._id}`, icon: <UserOutlined />, label: 'Profile' },
+        { key: 'logout', icon: <LogoutOutlined />, label: 'Logout', danger: true },
+      ];
+    }
+
+    // Patient
+    return [
+      { key: '/', icon: <HomeOutlined />, label: 'Home' },
+      { key: '/appointments', icon: <CalendarOutlined />, label: 'Appointments' },
+      { key: '/apply-doctor', icon: <FileTextOutlined />, label: 'Apply Doctor' },
+      { key: 'logout', icon: <LogoutOutlined />, label: 'Logout', danger: true },
+    ];
+  };
+
+  const handleMenuClick = ({ key }) => {
+    if (key === 'logout') {
+      handleLogout();
+      return;
+    }
+    navigate(key);
+  };
+
+  // Compute active key: for doctor profile route match the prefix
+  const getSelectedKey = () => {
+    if (location.pathname.startsWith('/doctor/profile')) {
+      return `/doctor/profile/${user?._id}`;
+    }
+    return location.pathname;
   };
 
   const notificationCount = user?.notification?.length || 0;
@@ -118,9 +84,7 @@ const Layout = ({ children }) => {
         trigger={null}
         collapsible
         collapsed={collapsed}
-        breakpoint="lg"
-        onCollapse={(value) => setCollapsed(value)}
-        width={250}
+        width={240}
         theme="dark"
         style={{
           overflow: 'auto',
@@ -131,21 +95,17 @@ const Layout = ({ children }) => {
         }}
       >
         <div className="sider-logo">
-          <h1>{collapsed ? '💊' : '💊 Medical Connect'}</h1>
+          {collapsed ? <span style={{ fontSize: 22 }}>💊</span> : <h1>💊 Medical Connect</h1>}
         </div>
         <Menu
           theme="dark"
           mode="inline"
-          selectedKeys={[location.pathname]}
+          selectedKeys={[getSelectedKey()]}
           onClick={handleMenuClick}
-          items={menuItemsWithLogout.map(item => ({
-            key: item.key,
-            icon: item.icon,
-            label: item.label,
-            onClick: item.onClick,
-          }))}
+          items={getMenuItems()}
         />
       </Sider>
+
       <AntLayout>
         <Header
           style={{
@@ -161,46 +121,28 @@ const Layout = ({ children }) => {
           }}
         >
           {React.createElement(collapsed ? MenuUnfoldOutlined : MenuFoldOutlined, {
-            className: 'trigger',
             onClick: () => setCollapsed(!collapsed),
             style: { fontSize: '18px', cursor: 'pointer', color: '#1e293b' },
           })}
-          
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-            <Badge count={notificationCount} size="small" style={{ cursor: 'pointer' }}>
+            <Badge count={notificationCount} size="small">
               <NotificationOutlined
                 style={{ fontSize: '20px', cursor: 'pointer', color: '#1e293b' }}
                 onClick={() => navigate('/notification')}
               />
             </Badge>
             {user && (
-              <span
-                style={{
-                  fontSize: '15px',
-                  fontWeight: 500,
-                  color: '#1e293b',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-                onClick={() => {
-                  if (user.isDoctor) {
-                    navigate(`/doctor/profile/${user._id}`);
-                  } else {
-                    navigate('/notification');
-                  }
-                }}
-              >
-                <UserOutlined /> {user.name}
+              <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b', cursor: 'pointer' }}>
+                <UserOutlined style={{ marginRight: 6 }} />
+                {user.name}
               </span>
             )}
           </div>
         </Header>
-        <Content style={{ margin: '0' }}>
-          <div className="layout-content-container">
-            {children}
-          </div>
+
+        <Content>
+          <div className="layout-content-container">{children}</div>
         </Content>
       </AntLayout>
     </AntLayout>

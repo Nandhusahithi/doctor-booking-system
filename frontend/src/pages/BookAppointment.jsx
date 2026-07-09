@@ -9,24 +9,23 @@ const BookAppointment = () => {
   const { doctorId } = useParams();
   const { user } = useContext(UserContext);
   const navigate = useNavigate();
-  
+
   const [doctor, setDoctor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [date, setDate] = useState(null);
   const [time, setTime] = useState(null);
   const [isAvailable, setIsAvailable] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [booking, setBooking] = useState(false);
+
+  const token = localStorage.getItem('token');
 
   const getDoctorDetails = async () => {
     try {
-      const token = localStorage.getItem('token');
       const res = await axios.post(
         '/api/doctor/getDoctorById',
         { doctorId },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data.success) {
         setDoctor(res.data.data);
@@ -46,69 +45,56 @@ const BookAppointment = () => {
   }, [doctorId]);
 
   const handleCheckAvailability = async () => {
-    if (!date || !time) {
-      return message.warning('Please select both Date and Time');
-    }
-    
+    if (!date || !time) return message.warning('Please select both Date and Time first');
+    setChecking(true);
     try {
-      const token = localStorage.getItem('token');
-      const formattedDate = date.format('YYYY-MM-DD');
-      const formattedTime = time.format('HH:mm');
-      
       const res = await axios.post(
         '/api/user/check-booking-availability',
-        { doctorId, date: formattedDate, time: formattedTime },
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+          doctorId,
+          date: date.format('YYYY-MM-DD'),
+          time: time.format('HH:mm'),
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-      
       if (res.data.success) {
         setIsAvailable(true);
-        message.success(res.data.message || 'Doctor is available at this time');
+        message.success('✅ ' + (res.data.message || 'Doctor is available!'));
       } else {
         setIsAvailable(false);
-        message.error(res.data.message || 'Doctor is NOT available at this time');
+        message.error('❌ ' + (res.data.message || 'Doctor is not available at this time'));
       }
     } catch (error) {
       console.error(error);
       message.error('Failed to check availability');
+    } finally {
+      setChecking(false);
     }
   };
 
   const handleBookNow = async () => {
-    if (!date || !time) {
-      return message.warning('Please select both Date and Time');
-    }
-
+    if (!date || !time) return message.warning('Please select both Date and Time');
+    if (!isAvailable) return message.warning('Please check availability first');
+    setBooking(true);
     try {
-      const token = localStorage.getItem('token');
-      const formattedDate = date.format('YYYY-MM-DD');
-      const formattedTime = time.format('HH:mm');
-
       const res = await axios.post(
         '/api/user/book-appointment',
         {
+          userId: user._id,       // ← required by appointmentModel
           doctorId,
           doctorInfo: doctor,
           userInfo: {
             name: user.name,
-            email: user.email
+            email: user.email,
+            userId: user._id,
           },
-          date: formattedDate,
-          time: formattedTime
+          date: date.format('YYYY-MM-DD'),
+          time: time.format('HH:mm'),
         },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-
       if (res.data.success) {
-        message.success(res.data.message || 'Appointment booked successfully!');
+        message.success('Appointment booked successfully!');
         navigate('/appointments');
       } else {
         message.error(res.data.message || 'Failed to book appointment');
@@ -116,6 +102,8 @@ const BookAppointment = () => {
     } catch (error) {
       console.error(error);
       message.error('Something went wrong during booking');
+    } finally {
+      setBooking(false);
     }
   };
 
@@ -128,20 +116,14 @@ const BookAppointment = () => {
   }
 
   if (!doctor) {
-    return (
-      <div style={{ textAlign: 'center', padding: '50px 0' }}>
-        <h3>Doctor profile not found</h3>
-      </div>
-    );
+    return <div style={{ textAlign: 'center', padding: '50px 0' }}><h3>Doctor not found</h3></div>;
   }
 
   let timingsStr = 'N/A';
-  if (doctor.timings) {
-    if (Array.isArray(doctor.timings) && doctor.timings.length >= 2) {
-      timingsStr = `${doctor.timings[0]} - ${doctor.timings[1]}`;
-    } else if (typeof doctor.timings === 'object') {
-      timingsStr = `${doctor.timings.start || ''} - ${doctor.timings.end || ''}`;
-    }
+  if (Array.isArray(doctor.timings) && doctor.timings.length >= 2) {
+    timingsStr = `${doctor.timings[0]} - ${doctor.timings[1]}`;
+  } else if (doctor.timings?.start) {
+    timingsStr = `${doctor.timings.start} - ${doctor.timings.end}`;
   }
 
   return (
@@ -154,69 +136,59 @@ const BookAppointment = () => {
             bordered={false}
             style={{ borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
           >
-            <div style={{ fontSize: '15px', lineHeight: '2' }}>
-              <p><strong>Specialization:</strong> {doctor.specialization}</p>
-              <p><strong>Experience:</strong> {doctor.experience} years</p>
-              <p><strong>Fees Per Consultation:</strong> ₹ {doctor.feesPerConsultation}</p>
-              <p><strong>Address:</strong> {doctor.address}</p>
-              {doctor.website && <p><strong>Website:</strong> <a href={doctor.website} target="_blank" rel="noreferrer">{doctor.website}</a></p>}
-              <p><strong>Available Timings:</strong> {timingsStr}</p>
-            </div>
+            <p><strong>Specialization:</strong> {doctor.specialization}</p>
+            <p><strong>Experience:</strong> {doctor.experience} years</p>
+            <p><strong>Consultation Fees:</strong> ₹ {doctor.feesPerConsultation}</p>
+            <p><strong>Address:</strong> {doctor.address}</p>
+            {doctor.website && <p><strong>Website:</strong> <a href={doctor.website} target="_blank" rel="noreferrer">{doctor.website}</a></p>}
+            <p><strong>Available Timings:</strong> {timingsStr}</p>
           </Card>
         </Col>
 
         <Col xs={24} md={12}>
           <Card
-            title="Select Booking Slot"
+            title="Select Appointment Slot"
             bordered={false}
             style={{ borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
-                <span style={{ display: 'block', marginBottom: '8px', fontWeight: 500 }}>Select Date</span>
+                <div style={{ marginBottom: 8, fontWeight: 500 }}>Select Date</div>
                 <DatePicker
                   style={{ width: '100%' }}
                   size="large"
-                  onChange={(val) => {
-                    setDate(val);
-                    setIsAvailable(false); // Reset availability check on date change
-                  }}
+                  onChange={(val) => { setDate(val); setIsAvailable(false); }}
                   disabledDate={(current) => current && current < dayjs().startOf('day')}
                 />
               </div>
-
               <div>
-                <span style={{ display: 'block', marginBottom: '8px', fontWeight: 500 }}>Select Time</span>
+                <div style={{ marginBottom: 8, fontWeight: 500 }}>Select Time</div>
                 <TimePicker
                   style={{ width: '100%' }}
                   size="large"
                   format="HH:mm"
-                  onChange={(val) => {
-                    setTime(val);
-                    setIsAvailable(false); // Reset availability check on time change
-                  }}
+                  onChange={(val) => { setTime(val); setIsAvailable(false); }}
                 />
               </div>
-
-              <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <Button
-                  type="primary"
-                  ghost
-                  size="large"
-                  onClick={handleCheckAvailability}
-                >
-                  Check Availability
-                </Button>
-                
-                <Button
-                  type="primary"
-                  size="large"
-                  disabled={!isAvailable}
-                  onClick={handleBookNow}
-                >
-                  Book Now
-                </Button>
-              </div>
+              <Button
+                type="default"
+                size="large"
+                onClick={handleCheckAvailability}
+                loading={checking}
+                block
+              >
+                Check Availability
+              </Button>
+              <Button
+                type="primary"
+                size="large"
+                disabled={!isAvailable}
+                loading={booking}
+                onClick={handleBookNow}
+                block
+              >
+                Book Now
+              </Button>
             </div>
           </Card>
         </Col>
