@@ -91,6 +91,34 @@ const bookAppointmentController = async (req, res) => {
   }
 };
 
+const checkAvailabilityController = async (req, res) => {
+  try {
+    const { doctorId, date, time } = req.body;
+    
+    // Check for existing appointments at the same date & time (excluding rejected ones)
+    const existing = await appointmentModel.find({
+      doctorId,
+      date,
+      time,
+      status: { $ne: 'rejected' }
+    });
+
+    if (existing && existing.length > 0) {
+      return res.status(200).send({
+        success: false,
+        message: 'Doctor is not available at this date and time'
+      });
+    } else {
+      return res.status(200).send({
+        success: true,
+        message: 'Doctor is available at this date and time'
+      });
+    }
+  } catch (err) {
+    res.status(500).send({ success: false, message: err.message });
+  }
+};
+
 const getNotificationsController = async (req, res) => {
   try {
     const user = await userModel.findById(req.body.userId);
@@ -101,6 +129,17 @@ const getNotificationsController = async (req, res) => {
     user.seennotification = seenNotifications;
     const updatedUser = await user.save();
     res.status(200).send({ success: true, message: 'Notifications marked read', data: updatedUser });
+  } catch (err) {
+    res.status(500).send({ success: false, message: err.message });
+  }
+};
+
+const deleteNotificationsController = async (req, res) => {
+  try {
+    const user = await userModel.findById(req.body.userId);
+    user.seennotification = [];
+    const updatedUser = await user.save();
+    res.status(200).send({ success: true, message: 'Notifications deleted successfully', data: updatedUser });
   } catch (err) {
     res.status(500).send({ success: false, message: err.message });
   }
@@ -130,7 +169,10 @@ module.exports = {
   authController,
   applyDoctorController,
   bookAppointmentController,
+  checkAvailabilityController,
   getNotificationsController,
+  deleteNotificationsController,
   getUserAppointmentsController,
   getAllApprovedDoctorsController
 };
+
